@@ -1,122 +1,114 @@
+
 import {
   BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+
 import type { CategoryInterface } from './categoryInterface.js';
 import { CreateCategoryDto } from './create-category.dto.js';
 import { UpdateCategoryDto } from './update-category.dto.js';
+import { Category } from './categories-entity.js';
+
+import { Repository } from 'typeorm';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Course } from '../courses/course.entity.js';
 
 @Injectable()
 export class CategoriesService {
-  private readonly categories: CategoryInterface[] = [
-    {
-      id: 1,
-      name: 'Frontend Development',
-      description: 'React, Angular and frontend technologies',
-    },
-    {
-      id: 2,
-      name: 'Backend Development',
-      description: 'Node.js, NestJS and backend technologies',
-    },
-  ];
+  constructor(
+    @InjectRepository(Category)
+    private readonly categoryRepository: Repository<Category>,
 
-  private nextCategoryId =
-    Math.max(...this.categories.map((category) => category.id), 0) + 1;
+    @InjectRepository(Course)
+    private readonly courseRepository: Repository<Course>,
+  ) {}
 
-  private readonly courseReferences = new Map<number, Set<number>>();
+  // CHECK CATEGORY EXISTS
+  async checkCategoryExists(categoryId: number): Promise<boolean> {
+    const category = await this.categoryRepository.findOneBy({
+      id: categoryId,
+    });
 
-  checkCategoryExists(categoryId: number): boolean {
-    return this.categories.some((category) => category.id === categoryId);
+    return !!category;
   }
 
-  registerCourseReference(courseId: number, categoryId: number): void {
-    const courseIds = this.courseReferences.get(categoryId) ?? new Set<number>();
-    courseIds.add(courseId);
-    this.courseReferences.set(categoryId, courseIds);
+  async getCategoryEntity(categoryId: number): Promise<Category | null> {
+    return this.categoryRepository.findOneBy({ id: categoryId });
   }
 
-  moveCourseReference(
-    courseId: number,
-    previousCategoryId: number,
-    nextCategoryId: number,
-  ): void {
-    if (previousCategoryId === nextCategoryId) {
-      return;
-    }
-
-    this.removeCourseReference(courseId, previousCategoryId);
-    this.registerCourseReference(courseId, nextCategoryId);
+  // GET ALL CATEGORIES
+  async getCategories(): Promise<CategoryInterface[]> {
+    return this.categoryRepository.find();
   }
 
-  removeCourseReference(courseId: number, categoryId: number): void {
-    const courseIds = this.courseReferences.get(categoryId);
-    courseIds?.delete(courseId);
-    if (courseIds?.size === 0) {
-      this.courseReferences.delete(categoryId);
-    }
-  }
+  // GET CATEGORY BY ID
+  async getCategoriesById(id: number): Promise<CategoryInterface> {
+    const category = await this.categoryRepository.findOneBy({ id });
 
-  getCategories(): CategoryInterface[] {
-    return this.categories;
-  }
-
-  getCategoriesById(id: number): CategoryInterface {
-    const category = this.categories.find((item) => item.id === id);
     if (!category) {
-      throw new NotFoundException(`Category with ID ${id} not found`);
+      throw new NotFoundException(
+        `Category with ID ${id} not found`,
+      );
     }
+
     return category;
   }
 
-  createCategory(body: CreateCategoryDto): CategoryInterface {
-    const category: CategoryInterface = {
-      ...body,
-      id: this.nextCategoryId++,
-    };
-    this.categories.push(category);
-    return category;
+  // CREATE CATEGORY
+  async createCategory(
+    body: CreateCategoryDto,
+  ): Promise<CategoryInterface> {
+    const newCategory = this.categoryRepository.create(body);
+
+    return await this.categoryRepository.save(newCategory);
   }
 
-  updateCategory(id: number, body: UpdateCategoryDto): CategoryInterface {
+  // UPDATE CATEGORY
+  async updateCategory(
+    id: number,
+    body: UpdateCategoryDto,
+  ): Promise<CategoryInterface> {
     if (!body || Object.keys(body).length === 0) {
       throw new BadRequestException(
         'At least one category field must be provided',
       );
     }
 
-    const categoryIndex = this.categories.findIndex(
-      (category) => category.id === id,
-    );
-    if (categoryIndex === -1) {
-      throw new NotFoundException(`Category with ID ${id} not found`);
+    const category = await this.categoryRepository.findOneBy({ id });
+
+    if (!category) {
+      throw new NotFoundException(
+        `Category with ID ${id} not found`,
+      );
     }
 
-    const updatedCategory: CategoryInterface = {
-      ...this.categories[categoryIndex],
-      ...body,
-      id,
-    };
-    this.categories[categoryIndex] = updatedCategory;
-    return updatedCategory;
+    Object.assign(category, body);
+
+    return await this.categoryRepository.save(category);
   }
 
-  deleteCategory(id: number): CategoryInterface {
-    const categoryIndex = this.categories.findIndex(
-      (category) => category.id === id,
-    );
-    if (categoryIndex === -1) {
-      throw new NotFoundException(`Category with ID ${id} not found`);
+  // DELETE CATEGORY
+  async deleteCategory(id: number): Promise<CategoryInterface> {
+    const category = await this.categoryRepository.findOneBy({ id });
+
+    if (!category) {
+      throw new NotFoundException(
+        `Category with ID ${id} not found`,
+      );
     }
 
-    if ((this.courseReferences.get(id)?.size ?? 0) > 0) {
+    const courseCount = await this.courseRepository.count({
+      where: { category: { id } },
+    });
+
+    if (courseCount > 0) {
       throw new ConflictException(
         `Category with ID ${id} is assigned to one or more courses`,
       );
     }
 
-    return this.categories.splice(categoryIndex, 1)[0];
+    return await this.categoryRepository.remove(category);
   }
 }

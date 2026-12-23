@@ -8,6 +8,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -30,6 +31,7 @@ import { CoursesService } from './courses.service.js';
 import { CreateCourseDto } from './create-course.dto.js';
 import { UpdateCourseDto } from './update-course.dto.js';
 import { AuthGuard } from '../auth/auth.guard.js';
+import { GetCoursesQueryDto } from './get-courses-query.dto.js';
 
 @Controller('courses')
 @ApiTags('Courses')
@@ -44,17 +46,17 @@ export class CoursesController {
   @ApiBadRequestResponse({ description: 'Invalid course fields or category ID', type: ApiErrorResponseDto })
   @ApiUnauthorizedResponse({ description: 'Authentication header is missing or invalid', type: ApiErrorResponseDto })
   @ApiInternalServerErrorResponse({ description: 'Unexpected server error', type: ApiErrorResponseDto })
-  createCourse(@Body() createCourse: CreateCourseDto): Course {
+  createCourse(@Body() createCourse: CreateCourseDto): Promise<Course> {
     return this.coursesService.createCourse(createCourse);
   }
 
   @Get()
-  @ApiOperation({ summary: 'Get all courses' })
-  @ApiOkResponse({ description: 'Courses returned', type: CourseResponseDto, isArray: true })
-  @ApiInternalServerErrorResponse({ description: 'Unexpected server error', type: ApiErrorResponseDto })
-  getAllCourses(): Course[] {
-    return this.coursesService.getCourses();
-  }
+@ApiOperation({ summary: 'Get all courses with pagination, filtering and sorting' })
+getAllCourses(
+  @Query() query: GetCoursesQueryDto,
+) {
+  return this.coursesService.getCourses(query);
+}
 
   @Get(':id')
   @ApiOperation({ summary: 'Get a course by ID' })
@@ -63,7 +65,7 @@ export class CoursesController {
   @ApiBadRequestResponse({ description: 'Course ID must be a positive integer', type: ApiErrorResponseDto })
   @ApiNotFoundResponse({ description: 'Course does not exist', type: ApiErrorResponseDto })
   @ApiInternalServerErrorResponse({ description: 'Unexpected server error', type: ApiErrorResponseDto })
-  getCoursesById(@Param('id', ValidateIdPipe) id: number): Course {
+  getCoursesById(@Param('id', ValidateIdPipe) id: number): Promise<Course> {
     return this.coursesService.getCoursesById(id);
   }
 
@@ -78,7 +80,7 @@ export class CoursesController {
   patchUpdate(
     @Param('id', ValidateIdPipe) id: number,
     @Body() body: UpdateCourseDto,
-  ): Course {
+  ): Promise<Course> {
     return this.coursesService.updateByPatch(id, body);
   }
 
@@ -93,7 +95,7 @@ export class CoursesController {
   @ApiNotFoundResponse({ description: 'Course does not exist', type: ApiErrorResponseDto })
   @ApiUnauthorizedResponse({ description: 'Authentication header is missing or invalid', type: ApiErrorResponseDto })
   @ApiInternalServerErrorResponse({ description: 'Unexpected server error', type: ApiErrorResponseDto })
-  deleteCourse(@Param('id', ValidateIdPipe) id: number): Course {
+  deleteCourse(@Param('id', ValidateIdPipe) id: number): Promise<Course> {
     return this.coursesService.deleteCourse(id);
   }
 }

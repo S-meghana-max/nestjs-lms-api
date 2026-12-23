@@ -38,7 +38,7 @@ export class CategoriesController {
   @ApiCreatedResponse({ description: 'Category created', type: CategoryResponseDto })
   @ApiBadRequestResponse({ description: 'Invalid category fields', type: ApiErrorResponseDto })
   @ApiInternalServerErrorResponse({ description: 'Unexpected server error', type: ApiErrorResponseDto })
-  createCategory(@Body() body: CreateCategoryDto): CategoryInterface {
+  createCategory(@Body() body: CreateCategoryDto): Promise<CategoryInterface> {
     return this.categoriesService.createCategory(body);
   }
 
@@ -46,7 +46,7 @@ export class CategoriesController {
   @ApiOperation({ summary: 'Get all categories' })
   @ApiOkResponse({ description: 'Categories returned', type: CategoryResponseDto, isArray: true })
   @ApiInternalServerErrorResponse({ description: 'Unexpected server error', type: ApiErrorResponseDto })
-  getCategories(): CategoryInterface[] {
+  getCategories(): Promise<CategoryInterface[]> {
     return this.categoriesService.getCategories();
   }
 
@@ -59,7 +59,7 @@ export class CategoriesController {
   @ApiInternalServerErrorResponse({ description: 'Unexpected server error', type: ApiErrorResponseDto })
   getCategoryById(
     @Param('id', ValidateIdPipe) id: number,
-  ): CategoryInterface {
+  ): Promise<CategoryInterface> {
     return this.categoriesService.getCategoriesById(id);
   }
 
@@ -74,7 +74,7 @@ export class CategoriesController {
   updateByPatch(
     @Param('id', ValidateIdPipe) id: number,
     @Body() body: UpdateCategoryDto,
-  ): CategoryInterface {
+  ): Promise<CategoryInterface> {
     return this.categoriesService.updateCategory(id, body);
   }
 
@@ -89,7 +89,7 @@ export class CategoriesController {
   @ApiInternalServerErrorResponse({ description: 'Unexpected server error', type: ApiErrorResponseDto })
   deleteCategory(
     @Param('id', ValidateIdPipe) id: number,
-  ): CategoryInterface {
+  ): Promise<CategoryInterface> {
     return this.categoriesService.deleteCategory(id);
   }
 }

@@ -7,9 +7,10 @@ import { ProductModule } from './product/product.module.js';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
 import { LoggerMiddleware } from './logger/logger.middleware.js';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { CoursesModule } from './courses/courses.module.js';
 import { CategoriesModule } from './categories/categories.module.js';
+import { TypeOrmModule } from '@nestjs/typeorm';
 
 const environment= process.env.NODE_ENV || "local"
 
@@ -23,7 +24,22 @@ ConfigModule.forRoot({
   ".env"]
 }),
 CoursesModule,
-CategoriesModule],
+CategoriesModule,
+TypeOrmModule.forRootAsync({
+  imports: [ConfigModule],
+  inject: [ConfigService],
+  useFactory: (configService: ConfigService) => ({
+    type: 'postgres',
+    url: configService.getOrThrow<string>('DATABASE_URL'),
+
+    autoLoadEntities: true,
+    synchronize: true,
+
+    ssl: {
+      rejectUnauthorized: false,
+    },
+  }),
+})],
   controllers: [AppController],
   providers: [AppService],
 })

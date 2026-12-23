@@ -20,6 +20,7 @@ import { ReplaceUserDto, UpdateUserDto } from './update-user.dto.js';
 import { UppercasePipe } from '../uppercase/uppercase.pipe.js';
 import { ValidateIdPipe } from '../validate-id/validate-id.pipe.js';
 import { LoggingInterceptor } from '../logging/logging.interceptor.js';
+import { UpdateUserCourseTransactionDto } from './update-user-course-transaction.dto.js';
 import {
     ApiBadRequestResponse,
     ApiCreatedResponse,
@@ -43,17 +44,10 @@ export class UsersController {
     @ApiOperation({ summary: 'Get the sample user names' })
     @ApiOkResponse({ description: 'User names returned' })
     @ApiInternalServerErrorResponse({ description: 'Unexpected server error', type: ApiErrorResponseDto })
-    getHello(): string {
-        return this.usersService.getUsers().join(', ');
+    getHello() {
+        return this.usersService.getUsers();
     }
 
-    @Get('message')
-    @ApiOperation({ summary: 'Get the greeting message' })
-    @ApiOkResponse({ description: 'Greeting returned' })
-    @ApiInternalServerErrorResponse({ description: 'Unexpected server error', type: ApiErrorResponseDto })
-    getMsg(): string {
-        return this.usersService.getGreeting();
-    }
 
     @Get('pagination')
     @ApiOperation({ summary: 'Get the requested page information' })
@@ -77,6 +71,22 @@ export class UsersController {
     @ApiInternalServerErrorResponse({ description: 'Unexpected server error', type: ApiErrorResponseDto })
     createUser(@Body() createuser:CreateUserDto) {
         return this.usersService.getNewUser(createuser);
+    }
+
+    // Update a user and course together in one database transaction.
+    @Post('transaction')
+    @ApiOperation({ summary: 'Update a user and course in one transaction' })
+    @ApiOkResponse({ description: 'User and course updated successfully' })
+    @ApiBadRequestResponse({ description: 'Invalid transaction request body', type: ApiErrorResponseDto })
+    @ApiNotFoundResponse({ description: 'User or course does not exist', type: ApiErrorResponseDto })
+    @ApiInternalServerErrorResponse({ description: 'Unexpected server error', type: ApiErrorResponseDto })
+    updateUserAndCourse(@Body() body: UpdateUserCourseTransactionDto) {
+        return this.usersService.updateUserAndCourse(
+            body.userId,
+            body.newName,
+            body.courseId,
+            body.newTitle,
+        );
     }
 
     // READ ALL
@@ -117,7 +127,7 @@ export class UsersController {
         return this.usersService.updateUser(id, body);
     }
 
-    @Put(':id')
+@Put(':id')
 @ApiOperation({ summary: 'Replace a user' })
 @ApiParam({ name: 'id', schema: { type: 'integer', minimum: 1 }, description: 'Positive user ID' })
 @ApiOkResponse({ description: 'User replaced' })
